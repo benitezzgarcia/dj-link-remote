@@ -1,0 +1,5 @@
+work/
+bridge/__pycache__/
+bridge/build/
+bridge/dist/
+bridge/*.spec
