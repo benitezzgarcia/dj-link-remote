@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#0b0f16">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DJ Link">
+  <meta name="format-detection" content="telephone=no">
+  <title>DJ Link Remote v0.2</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <style>
+    :root{color-scheme:dark;--bg:#0b0f16;--panel:#171e29;--line:#303d50;--text:#f2f5fc;--muted:#a7b2c5}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;min-height:100%;background:var(--bg);overscroll-behavior:none}
+    body{color:var(--text);font:12px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+    button,input,select{font:inherit;color:inherit;background:#232c3a;border:1px solid #39465b;border-radius:8px;min-height:38px;padding:8px}
+    button{cursor:pointer;touch-action:manipulation}
+    button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #8cc4ff;outline-offset:2px}
+    button:disabled{opacity:.42}
+    #djapp{min-height:100dvh;padding:10px;display:flex;flex-direction:column;background:radial-gradient(circle at 50% -20%,#1c2b42 0,transparent 45%),var(--bg)}
+    .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:0 2px}
+    .brand{font-size:14px;letter-spacing:1.6px}.brand span{color:#60a5fa}
+    .layout{display:grid;grid-template-columns:minmax(150px,1fr) minmax(260px,2.1fr) minmax(150px,1fr);gap:7px;flex:1}
+    .panel{background:linear-gradient(180deg,#1b2431,#151b25);border:1px solid var(--line);padding:9px;border-radius:11px;min-width:0;box-shadow:0 8px 26px #0005}
+    .deck{display:flex;flex-direction:column;gap:6px;min-height:0}
+    .wave{height:34px;display:flex;align-items:center;gap:2px;overflow:hidden}
+    .wave i{flex:1;background:var(--accent);border-radius:1px;min-width:1px}
+    .load{background:var(--accent);color:#10141b;font-weight:800;margin-top:auto;border:0}
+    .bpm{font-size:clamp(20px,3vw,27px);font-weight:750;color:var(--accent)}
+    .muted{color:var(--muted);font-size:10px}
+    .tabs{display:flex;gap:3px;margin:6px 0}
+    .tabs button{flex:1;padding:7px 3px;font-size:10px}
+    .tabs .active{background:#304d76;border-color:#76adf5}
+    .list{height:clamp(130px,32dvh,230px);overflow:auto;-webkit-overflow-scrolling:touch;border-block:1px solid #283446}
+    .song{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 34px 28px;align-items:center;text-align:left;background:transparent;border:0;border-bottom:1px solid #273345;border-radius:0;padding:7px 3px;gap:3px}
+    .song.selected{background:#294468}
+    .song>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .search{display:flex;gap:4px}.search input{width:100%;min-width:0}
+    .footer{display:flex;align-items:center;justify-content:space-between;margin-top:7px;gap:5px}
+    .title{font-weight:750;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .disc{margin:auto;position:relative;width:64px;aspect-ratio:1;border-radius:50%;border:5px solid #394352;background:repeating-radial-gradient(circle,#171c24 0 3px,#242d3a 4px 5px);display:grid;place-items:center}
+    .disc:before{content:"";width:21px;aspect-ratio:1;border-radius:50%;background:var(--accent)}
+    .status{margin-top:7px;padding-left:2px}
+    .rotate{display:none;position:fixed;inset:0;z-index:10;background:#0b0f16ee;align-items:center;justify-content:center;text-align:center;padding:32px;font-size:18px;font-weight:700}
+    .rotate small{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:8px}
+    @media (orientation:portrait) and (max-width:700px){.rotate{display:flex}}
+    @media (max-height:430px) and (orientation:landscape){
+      #djapp{padding:7px}.top{margin-bottom:5px}.layout{gap:5px}.panel{padding:7px}.deck{gap:4px}
+      .disc{width:50px}.wave{height:25px}.list{height:calc(100dvh - 151px)}.status{display:none}
+      button,input,select{min-height:34px;padding:6px}
+    }
+    @media (prefers-reduced-motion:no-preference){button{transition:background .15s,border-color .15s,transform .08s}button:active{transform:scale(.98)}}
+  </style>
+</head>
+<body>
+  <div class="rotate"><div>Gira el iPhone<br>para usar DJ Link Remote<small>Desactiva el bloqueo de orientación si no gira.</small></div></div>
+  <main id="djapp">
+    <div class="top"><b class="brand">DJ LINK <span>REMOTE</span></b><span class="muted">● DEMO OFFLINE · v0.2</span></div>
+    <div class="layout">
+      <section id="deck0" class="panel deck" style="--accent:#60a5fa" aria-label="Deck 1"></section>
+      <section class="panel library" aria-label="Biblioteca musical">
+        <div class="search"><input id="query" type="search" autocomplete="off" placeholder="Buscar canción..." aria-label="Buscar canción"><select id="sort" aria-label="Ordenar canciones"><option value="az">A-Z</option><option value="bpm">BPM</option></select></div>
+        <div class="tabs" role="tablist"><button data-tab="all">Biblioteca</button><button data-tab="party">Fiesta</button><button data-tab="queue">Cola</button><button data-tab="match">Mix</button></div>
+        <div class="muted" style="display:flex;justify-content:space-between;padding:4px">TÍTULO / ARTISTA <span>BPM · KEY</span></div>
+        <div class="list" id="songs"></div>
+        <div class="footer"><span class="muted" id="selection"></span><button id="addqueue">+ Cola</button></div>
+      </section>
+      <section id="deck1" class="panel deck" style="--accent:#fb925c" aria-label="Deck 2"></section>
+    </div>
+    <div class="muted status" id="status" aria-live="polite">Simulación · Sin conexión a rekordbox · Sin audio</div>
+  </main>
+  <script>
+    var data=[["DtMF","Bad Bunny",136,"8A"],["DÁKITI","Bad Bunny, Jhayco",109,"9A"],["LUNA","Feid, ATL Jacob",100,"9A"],["PERRO NEGRO","Bad Bunny, Feid",96,"8A"],["Tití Me Preguntó","Bad Bunny",107,"10A"],["La Bachata","Manuel Turizo",125,"7A"],["DESPECHÁ","ROSALÍA",130,"8A"],["Pepas","Farruko",130,"8B"],["Gasolina","Daddy Yankee",96,"9A"],["Me Porto Bonito","Bad Bunny",92,"8A"],["TQG","KAROL G, Shakira",100,"9B"],["Baila Baila Baila","Ozuna",100,"10A"]];
+    var sel=1,queue=[],tab="all",decks=[{id:0,play:true},{id:null,play:false}];
+    function byId(id){return document.getElementById(id)}
+    function esc(value){return String(value).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+    function deck(i){
+      var d=decks[i],s=data[d.id],bars="";
+      for(var j=0;j<36;j++)bars+='<i style="height:'+(s?12+85*Math.abs(Math.sin(j*1.6+d.id)*Math.cos(j*.17)):5)+'%"></i>';
+      byId("deck"+i).innerHTML='<b style="color:var(--accent);letter-spacing:1px">DECK '+(i+1)+'</b><div class="muted">'+(d.play?"● ON AIR":"○ STANDBY")+'</div><div class="title">'+(s?esc(s[0]):"Sin canción")+'</div><div class="muted">'+(s?esc(s[1]):"Selecciona una pista")+'</div><div class="disc"></div><div class="wave">'+bars+'</div><div class="bpm">'+(s?s[2]:"—")+' <span class="muted">BPM · '+(s?esc(s[3]):"—")+'</span></div><button data-play="'+i+'" '+(!s?"disabled":"")+'>'+(d.play?"Ⅱ PAUSE":"▶ PLAY")+'</button><button class="load" data-load="'+i+'" '+(d.play?"disabled":"")+'>'+(d.play?"🔒 PROTEGIDO":"LOAD "+(i+1))+'</button>';
+    }
+    function matches(s){
+      var active=decks.find(function(d){return d.play});
+      var a=data[active?active.id:decks[0].id];if(!a)return false;
+      var x=parseInt(a[3]),y=parseInt(s[3]),diff=Math.min(Math.abs(x-y),12-Math.abs(x-y));
+      return Math.abs(a[2]-s[2])/a[2]<=.06&&(a[3]===s[3]||(a[3].slice(-1)===s[3].slice(-1)&&diff===1)||x===y);
+    }
+    function list(){
+      var q=byId("query").value.toLowerCase();
+      var rows=data.map(function(s,i){return {s:s,i:i}}).filter(function(row){
+        return (row.s[0]+" "+row.s[1]).toLowerCase().includes(q)&&(tab==="all"||tab==="party"&&row.i<8||tab==="queue"&&queue.includes(row.i)||tab==="match"&&matches(row.s)&&!decks.some(function(d){return d.id===row.i}));
+      });
+      rows.sort(function(a,b){return byId("sort").value==="bpm"?a.s[2]-b.s[2]:a.s[0].localeCompare(b.s[0])});
+      byId("songs").innerHTML=rows.map(function(row){var s=row.s,i=row.i;return '<button data-song="'+i+'" class="song '+(i===sel?"selected":"")+'"><span><b>'+esc(s[0])+'</b><br><span class="muted">'+esc(s[1])+'</span></span><span>'+s[2]+'</span><span style="color:#a5c9a8">'+esc(s[3])+'</span></button>'}).join("")||'<p class="muted">No hay canciones en esta vista.</p>';
+      byId("selection").textContent=data[sel][0];byId("addqueue").textContent=queue.includes(sel)?"− Cola":"+ Cola";
+      document.querySelectorAll("#djapp [data-tab]").forEach(function(b){b.classList.toggle("active",b.dataset.tab===tab);if(b.dataset.tab==="queue")b.textContent="Cola ("+queue.length+")"});
+    }
+    function render(){deck(0);deck(1);list()}
+    byId("djapp").addEventListener("click",function(e){
+      var b=e.target.closest("button");if(!b||b.disabled)return;
+      if(b.dataset.song!==undefined){sel=+b.dataset.song;list()}
+      else if(b.dataset.tab){tab=b.dataset.tab;list()}
+      else if(b.dataset.load!==undefined){var i=+b.dataset.load;if(!decks[i].play){decks[i].id=sel;byId("status").textContent=data[sel][0]+" cargada en deck "+(i+1)+" · Simulación";render()}}
+      else if(b.dataset.play!==undefined){var d=decks[+b.dataset.play];if(d.id!==null)d.play=!d.play;render()}
+      else if(b.id==="addqueue"){queue=queue.includes(sel)?queue.filter(function(i){return i!==sel}):queue.concat(sel);list()}
+    });
+    byId("query").addEventListener("input",list);byId("sort").addEventListener("change",list);render();
+    if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js")});
+  </script>
+</body>
+</html>
