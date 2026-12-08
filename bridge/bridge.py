@@ -22,7 +22,7 @@ import uiautomation as auto
 from PIL import ImageGrab, ImageStat
 
 
-VERSION = "0.3.2"
+VERSION = "0.4.0"
 DEFAULT_PORT = 8765
 
 
@@ -195,6 +195,37 @@ class RekordboxController:
             time.sleep(0.02)
             return {"ok": True, "action": f"browse_{direction}"}
 
+    def navigate_library(self, direction: str) -> dict:
+        keys = {
+            "up": "{UP}",
+            "down": "{DOWN}",
+            "open": "{RIGHT}",
+            "back": "{LEFT}",
+        }
+        if direction not in keys:
+            raise RekordboxError("Dirección de biblioteca no válida.")
+        with self._lock:
+            window = self._window()
+            root = window.BoundingRectangle
+            self._activate(window)
+            tree = auto.ControlFromPoint(
+                int(root.left + root.width() * 0.08),
+                int(root.top + root.height() * 0.78),
+            )
+            if not tree:
+                raise RekordboxError("No encuentro el árbol de playlists. Déjalo visible en rekordbox.")
+            tree.SetFocus()
+            auto.SendKeys(keys[direction], waitTime=0.02)
+            time.sleep(0.10)
+            return {"ok": True, "action": f"library_{direction}"}
+
+    def focus_tracks(self) -> dict:
+        with self._lock:
+            window = self._window()
+            self._activate(window)
+            self._track_list(window).SetFocus()
+            return {"ok": True, "action": "focus_tracks"}
+
     def load(self, deck: int) -> dict:
         if deck not in {1, 2}:
             raise RekordboxError("Deck no válido.")
@@ -214,7 +245,7 @@ class RekordboxController:
 
 
 class BridgeHandler(BaseHTTPRequestHandler):
-    server_version = "DJLinkRemote/0.3.2"
+    server_version = "DJLinkRemote/0.4.0"
 
     def log_message(self, fmt: str, *args) -> None:
         return
@@ -289,6 +320,16 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 result = self.app.call("load", 1, priority=0)
             elif action == "load_2":
                 result = self.app.call("load", 2, priority=0)
+            elif action == "library_up":
+                result = self.app.call("navigate_library", "up", priority=0)
+            elif action == "library_down":
+                result = self.app.call("navigate_library", "down", priority=0)
+            elif action == "library_open":
+                result = self.app.call("navigate_library", "open", priority=0)
+            elif action == "library_back":
+                result = self.app.call("navigate_library", "back", priority=0)
+            elif action == "focus_tracks":
+                result = self.app.call("focus_tracks", priority=0)
             else:
                 raise RekordboxError("Acción no permitida.")
             self._json(result)

@@ -4,7 +4,7 @@ Control táctil para navegar por la biblioteca de rekordbox desde un iPad, carga
 
 ## Modo conectado · Windows + iPad
 
-1. [Descarga DJ Link Remote Bridge v0.3.2 para Windows](https://github.com/benitezzgarcia/dj-link-remote/releases/download/v0.3.2/DJ-Link-Remote-Bridge-Windows-v0.3.2.zip).
+1. [Descarga DJ Link Remote Bridge v0.4 para Windows](https://github.com/benitezzgarcia/dj-link-remote/releases/download/v0.4.0/DJ-Link-Remote-Bridge-Windows-v0.4.zip).
 2. Abre rekordbox 7 en modo **Performance** y deja visible la biblioteca.
 3. Ejecuta `DJ-Link-Remote-Bridge.exe` en el portátil.
 4. Si Windows pregunta por el cortafuegos, permite solo **redes privadas**.

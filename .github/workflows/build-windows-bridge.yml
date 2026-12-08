@@ -24,9 +24,9 @@ jobs:
         run: pyinstaller --noconfirm --clean --onedir --name DJ-Link-Remote-Bridge --add-data "web;web" bridge.py
       - name: Package fast-start build
         shell: pwsh
-        run: Compress-Archive -Path "bridge/dist/DJ-Link-Remote-Bridge/*" -DestinationPath "bridge/dist/DJ-Link-Remote-Bridge-Windows-v0.3.2.zip"
+        run: Compress-Archive -Path "bridge/dist/DJ-Link-Remote-Bridge/*" -DestinationPath "bridge/dist/DJ-Link-Remote-Bridge-Windows-v0.4.zip"
       - uses: actions/upload-artifact@v6
         with:
-          name: DJ-Link-Remote-Bridge-Windows-v0.3.2
-          path: bridge/dist/DJ-Link-Remote-Bridge-Windows-v0.3.2.zip
+          name: DJ-Link-Remote-Bridge-Windows-v0.4
+          path: bridge/dist/DJ-Link-Remote-Bridge-Windows-v0.4.zip
           if-no-files-found: error

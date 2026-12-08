@@ -19,7 +19,9 @@ Este puente permite usar el iPad para navegar por la biblioteca de rekordbox, ca
 
 ## Uso
 
-- **▲ / ▼** mueve la selección por la lista visible de rekordbox.
+- En **Playlists**, usa ▲/▼ para cambiar de lista y ◀/▶ para cerrar o abrir carpetas.
+- Pulsa **Ver canciones de esta playlist** para pasar a las pistas de la lista seleccionada.
+- En **Canciones**, usa ▲/▼ para recorrer las pistas visibles.
 - **Cargar en Deck 1 / 2** arrastra la fila seleccionada al deck correspondiente.
 - Los títulos, artistas y BPM se actualizan automáticamente en el iPad.
 
