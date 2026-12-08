@@ -19,7 +19,7 @@ import uiautomation as auto
 from PIL import ImageGrab, ImageStat
 
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 DEFAULT_PORT = 8765
 
 
@@ -210,7 +210,7 @@ class RekordboxController:
 
 
 class BridgeHandler(BaseHTTPRequestHandler):
-    server_version = "DJLinkRemote/0.3"
+    server_version = "DJLinkRemote/0.3.1"
 
     def log_message(self, fmt: str, *args) -> None:
         return
