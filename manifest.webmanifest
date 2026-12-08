@@ -1,0 +1,11 @@
+{
+  "name": "DJ Link Remote v0.2",
+  "short_name": "DJ Link",
+  "description": "Demo offline de control remoto para DJ, optimizada para iPhone en horizontal.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0b0f16",
+  "theme_color": "#0b0f16"
+}
