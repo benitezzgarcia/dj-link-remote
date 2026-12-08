@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
+import itertools
 import json
 import mimetypes
 import os
+import queue
 import secrets
 import socket
 import sys
@@ -19,7 +22,7 @@ import uiautomation as auto
 from PIL import ImageGrab, ImageStat
 
 
-VERSION = "0.3.1"
+VERSION = "0.3.2"
 DEFAULT_PORT = 8765
 
 
@@ -59,6 +62,15 @@ class RekordboxController:
 
     def _track_list(self, window):
         root = window.BoundingRectangle
+        direct = auto.ControlFromPoint(
+            int(root.left + root.width() * 0.52),
+            int(root.top + root.height() * 0.80),
+        )
+        if direct:
+            rect = direct.BoundingRectangle
+            if rect.top > root.top + root.height() * 0.50 and rect.width() > root.width() * 0.70:
+                return direct
+
         candidates = []
         for control, _ in auto.WalkControl(window, maxDepth=4):
             rect = control.BoundingRectangle
@@ -74,40 +86,31 @@ class RekordboxController:
             raise RekordboxError("No encuentro la biblioteca. Déjala visible en rekordbox.")
         return min(candidates, key=lambda control: control.BoundingRectangle.width())
 
-    def _visible_rows(self, window) -> list[tuple[int, int]]:
-        root = window.BoundingRectangle
-        rows = set()
-        for control, _ in auto.WalkControl(window, maxDepth=14):
-            rect = control.BoundingRectangle
-            if (
-                control.ControlTypeName == "CustomControl"
-                and rect.width() > root.width() * 0.75
-                and 12 <= rect.height() <= 30
-                and root.top + root.height() * 0.62 < rect.top < root.bottom - 30
-            ):
-                rows.add((rect.top, rect.bottom))
-        return sorted(rows)
-
     def _selected_row(self, window) -> tuple[int, int]:
-        root = window.BoundingRectangle
-        rows = self._visible_rows(window)
-        if not rows:
-            raise RekordboxError("No detecto filas visibles en la biblioteca.")
-
-        image = ImageGrab.grab()
-        sample_left = int(root.left + root.width() * 0.44)
-        sample_right = int(root.left + root.width() * 0.64)
-        best = None
-        for top, bottom in rows:
-            crop = image.crop((sample_left, top, sample_right, bottom))
+        track_list = self._track_list(window)
+        rect = track_list.BoundingRectangle
+        image = ImageGrab.grab(bbox=self._rect_tuple(rect))
+        sample_left = int(image.width * 0.48)
+        sample_right = int(image.width * 0.56)
+        scores = []
+        for y in range(image.height):
+            crop = image.crop((sample_left, y, sample_right, y + 1))
             red, green, blue = ImageStat.Stat(crop).mean[:3]
-            score = (blue - red) + 0.45 * (green - red)
-            if best is None or score > best[0]:
-                best = (score, top, bottom, red, green, blue)
-
-        if best is None or best[0] < 24:
+            scores.append((blue - red) + 0.45 * (green - red))
+        best = max(range(len(scores)), key=scores.__getitem__, default=-1)
+        if best < 0 or scores[best] < 24:
             raise RekordboxError("Selecciona una pista en la biblioteca de rekordbox.")
-        return best[1], best[2]
+        top = bottom = best
+        while top > 0 and scores[top - 1] > 24:
+            top -= 1
+        while bottom + 1 < len(scores) and scores[bottom + 1] > 24:
+            bottom += 1
+        return rect.top + top, rect.top + bottom + 1
+
+    @staticmethod
+    def _activate(window) -> None:
+        if ctypes.windll.user32.GetForegroundWindow() != window.NativeWindowHandle:
+            window.SetActive()
 
     @staticmethod
     def _is_number(value: str) -> bool:
@@ -186,10 +189,10 @@ class RekordboxController:
         with self._lock:
             window = self._window()
             track_list = self._track_list(window)
-            window.SetActive()
+            self._activate(window)
             track_list.SetFocus()
-            auto.SendKeys("{UP}" if direction == "up" else "{DOWN}", waitTime=0.08)
-            time.sleep(0.10)
+            auto.SendKeys("{UP}" if direction == "up" else "{DOWN}", waitTime=0.02)
+            time.sleep(0.02)
             return {"ok": True, "action": f"browse_{direction}"}
 
     def load(self, deck: int) -> dict:
@@ -198,19 +201,20 @@ class RekordboxController:
         with self._lock:
             window = self._window()
             root = window.BoundingRectangle
+            self._activate(window)
+            time.sleep(0.06)
             top, bottom = self._selected_row(window)
             source_x = int(root.left + root.width() * 0.52)
             source_y = (top + bottom) // 2
             target_x = int(root.left + root.width() * (0.20 if deck == 1 else 0.73))
             target_y = int(root.top + root.height() * 0.265)
-            window.SetActive()
-            auto.DragDrop(source_x, source_y, target_x, target_y, moveSpeed=0.8, waitTime=0.25)
-            time.sleep(0.55)
-            return {"ok": True, "action": f"load_{deck}", "decks": self.decks()}
+            auto.DragDrop(source_x, source_y, target_x, target_y, moveSpeed=4.0, waitTime=0.05)
+            time.sleep(0.08)
+            return {"ok": True, "action": f"load_{deck}"}
 
 
 class BridgeHandler(BaseHTTPRequestHandler):
-    server_version = "DJLinkRemote/0.3.1"
+    server_version = "DJLinkRemote/0.3.2"
 
     def log_message(self, fmt: str, *args) -> None:
         return
@@ -258,8 +262,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 self._json({"ok": False, "error": "Código de enlace incorrecto."}, 401)
                 return
             try:
-                with auto.UIAutomationInitializerInThread():
-                    decks = self.app.controller.decks()
+                decks = self.app.call("decks", priority=10)
                 self._json({"ok": True, "connected": True, "version": VERSION, **decks})
             except Exception as exc:
                 self._json({"ok": False, "connected": False, "version": VERSION, "error": str(exc)}, 503)
@@ -278,17 +281,16 @@ class BridgeHandler(BaseHTTPRequestHandler):
             length = min(int(self.headers.get("Content-Length", "0")), 1024)
             payload = json.loads(self.rfile.read(length) or b"{}")
             action = payload.get("action")
-            with auto.UIAutomationInitializerInThread():
-                if action == "browse_up":
-                    result = self.app.controller.navigate("up")
-                elif action == "browse_down":
-                    result = self.app.controller.navigate("down")
-                elif action == "load_1":
-                    result = self.app.controller.load(1)
-                elif action == "load_2":
-                    result = self.app.controller.load(2)
-                else:
-                    raise RekordboxError("Acción no permitida.")
+            if action == "browse_up":
+                result = self.app.call("navigate", "up", priority=0)
+            elif action == "browse_down":
+                result = self.app.call("navigate", "down", priority=0)
+            elif action == "load_1":
+                result = self.app.call("load", 1, priority=0)
+            elif action == "load_2":
+                result = self.app.call("load", 2, priority=0)
+            else:
+                raise RekordboxError("Acción no permitida.")
             self._json(result)
         except RekordboxError as exc:
             self._json({"ok": False, "error": str(exc)}, 409)
@@ -301,11 +303,41 @@ class BridgeServer(ThreadingHTTPServer):
     allow_reuse_address = True
 
 
+class AutomationWorker:
+    def __init__(self, controller: RekordboxController) -> None:
+        self.controller = controller
+        self.tasks = queue.PriorityQueue()
+        self.sequence = itertools.count()
+        self.thread = threading.Thread(target=self._run, name="rekordbox-automation", daemon=True)
+        self.thread.start()
+
+    def _run(self) -> None:
+        with auto.UIAutomationInitializerInThread():
+            while True:
+                _, _, method, args, result_queue = self.tasks.get()
+                try:
+                    result_queue.put((True, getattr(self.controller, method)(*args)))
+                except Exception as exc:
+                    result_queue.put((False, exc))
+
+    def call(self, method: str, *args, priority: int = 5):
+        result_queue = queue.Queue(maxsize=1)
+        self.tasks.put((priority, next(self.sequence), method, args, result_queue))
+        ok, value = result_queue.get(timeout=30)
+        if ok:
+            return value
+        raise value
+
+
 class BridgeApp:
     def __init__(self, token: str, web_dir: Path):
         self.token = token
         self.web_dir = web_dir
         self.controller = RekordboxController()
+        self.worker = AutomationWorker(self.controller)
+
+    def call(self, method: str, *args, priority: int = 5):
+        return self.worker.call(method, *args, priority=priority)
 
 
 def main() -> None:

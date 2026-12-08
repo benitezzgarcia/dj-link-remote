@@ -34,7 +34,7 @@
       <article class="panel browser"><h2>Biblioteca del portátil</h2><div class="nav"><button data-action="browse_up" aria-label="Pista anterior">▲<span>Pista anterior</span></button><button data-action="browse_down" aria-label="Pista siguiente">▼<span>Pista siguiente</span></button></div><div class="loads"><button class="load1" data-action="load_1">Cargar en Deck 1</button><button class="load2" data-action="load_2">Cargar en Deck 2</button></div></article>
       <article class="panel deck" style="--accent:var(--orange)"><div class="deck-id">DECK 2</div><div class="track"><h1 id="title2">Esperando rekordbox</h1><div id="artist2" class="artist"></div></div><div><div class="meter" aria-hidden="true"></div><div class="bpm"><span id="bpm2">—</span> <small>BPM</small></div></div></article>
     </section>
-    <footer class="foot"><span id="message" class="message">Mantén rekordbox visible en modo Performance.</span><span>Windows + iPad · v0.3.1</span></footer>
+    <footer class="foot"><span id="message" class="message">Mantén rekordbox visible en modo Performance.</span><span>Windows + iPad · v0.3.2</span></footer>
   </main>
   <section id="pair" class="pair"><form id="pairForm" class="pair-card"><h2>Enlazar con el portátil</h2><p>Introduce el código de seis cifras que aparece en la ventana de DJ Link Remote del ordenador.</p><input id="pairCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" aria-label="Código de enlace"><button>Conectar</button></form></section>
   <script>
@@ -46,9 +46,9 @@
     function setDeck(n,d){$("title"+n).textContent=d?.title||"Sin canción";$("artist"+n).textContent=d?.artist||"";$("bpm"+n).textContent=d?.bpm||"—"}
     function status(ok,text){const el=$("status");el.classList.toggle("online",ok);el.querySelector("span").textContent=text}
     async function request(path,options={}){const headers={"X-DJLink-Token":token,...(options.headers||{})};const res=await fetch(path,{...options,headers});const data=await res.json();if(res.status===401){pair(true);throw new Error(data.error)}if(!res.ok)throw new Error(data.error||"No hay conexión");return data}
-    async function refresh(){try{const data=await request("/api/status");status(true,"Rekordbox conectado");setDeck(1,data.deck1);setDeck(2,data.deck2)}catch(err){status(false,"Sin conexión");$("message").textContent=err.message}}
+    async function refresh(){if(busy)return;try{const data=await request("/api/status");status(true,"Rekordbox conectado");setDeck(1,data.deck1);setDeck(2,data.deck2)}catch(err){status(false,"Sin conexión");$("message").textContent=err.message}}
     document.querySelectorAll("[data-action]").forEach(button=>button.addEventListener("click",async()=>{if(busy)return;busy=true;document.querySelectorAll("button").forEach(b=>b.disabled=true);try{const data=await request("/api/action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:button.dataset.action})});$("message").textContent=button.dataset.action.startsWith("load")?"Pista cargada correctamente.":"Selección movida en rekordbox.";if(data.decks){setDeck(1,data.decks.deck1);setDeck(2,data.decks.deck2)}else setTimeout(refresh,120)}catch(err){$("message").textContent=err.message}finally{busy=false;document.querySelectorAll("button").forEach(b=>b.disabled=false)}}));
-    refresh();setInterval(refresh,1800);
+    refresh();setInterval(refresh,2500);
   </script>
 </body>
 </html>
