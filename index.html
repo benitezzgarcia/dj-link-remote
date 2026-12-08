@@ -10,6 +10,7 @@
   <meta name="format-detection" content="telephone=no">
   <title>DJ Link Remote v0.2</title>
   <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="data:,">
   <style>
     :root{color-scheme:dark;--bg:#0b0f16;--panel:#171e29;--line:#303d50;--text:#f2f5fc;--muted:#a7b2c5}
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -47,8 +48,8 @@
     .rotate small{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:8px}
     @media (orientation:portrait) and (max-width:700px){.rotate{display:flex}}
     @media (max-height:430px) and (orientation:landscape){
-      #djapp{padding:7px}.top{margin-bottom:5px}.layout{gap:5px}.panel{padding:7px}.deck{gap:4px}
-      .disc{width:50px}.wave{height:25px}.list{height:calc(100dvh - 151px)}.status{display:none}
+      html,body{overflow:hidden}#djapp{height:100dvh;min-height:0;padding:7px;overflow:hidden}.top{margin-bottom:5px}.layout{gap:5px;min-height:0}.panel{padding:7px}.deck{gap:4px}
+      .disc{display:none}.wave{height:25px}.list{height:calc(100dvh - 151px)}.status{display:none}
       button,input,select{min-height:34px;padding:6px}
     }
     @media (prefers-reduced-motion:no-preference){button{transition:background .15s,border-color .15s,transform .08s}button:active{transform:scale(.98)}}
@@ -111,3 +112,4 @@
   </script>
 </body>
 </html>
+
